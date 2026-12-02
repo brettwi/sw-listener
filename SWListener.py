@@ -39,6 +39,7 @@ LOG_FILE = os.path.join(DATA_DIR, "sw_listener.log")
 DEFAULTS = {
     "model": 0, "model_label": "", "port": "", "baud": 0,
     "preamp": "on", "serial_lines_off": True, "extra_conf": "",
+    "rts_refused_models": [],     # models whose Hamlib driver refuses rts_state
     "demo": False, "grid": "", "langs": "E",
     "start_db": -24, "stay_db": -36, "margin_db": 12, "dwell_min": 30,
 }
@@ -78,6 +79,29 @@ def s_text(db: Optional[int]) -> str:
     return f"S{max(0, round(9 + db / 6))}"
 
 
+# Extra search words per EiBi country code (EiBi spells some names its own
+# way, e.g. "Brasil"), so a search for the common English name finds them.
+COUNTRY_ALIASES = {
+    "B": "brazil brasil", "G": "uk united kingdom britain british england",
+    "USA": "usa us america united states", "CHN": "china chinese prc",
+    "D": "germany deutschland german", "HOL": "netherlands holland dutch",
+    "TWN": "taiwan", "KOR": "south korea", "KRE": "north korea",
+    "J": "japan", "RUS": "russia", "IND": "india", "AUS": "australia",
+    "NZL": "new zealand", "CUB": "cuba", "VTN": "vietnam", "INS": "indonesia",
+    "E": "spain espana", "F": "france", "I": "italy", "POR": "portugal",
+    "ARG": "argentina", "CLM": "colombia", "PRU": "peru", "EQA": "ecuador",
+    "ROU": "romania", "TUR": "turkey turkiye", "IRN": "iran", "EGY": "egypt",
+    "SAF": "south africa", "AFS": "south africa", "NIG": "nigeria",
+}
+
+
+def fold(text: str) -> str:
+    """Lowercase without accents: 'Rádio Nacional' -> 'radio nacional'."""
+    import unicodedata
+    t = unicodedata.normalize("NFKD", text or "")
+    return "".join(ch for ch in t if not unicodedata.combining(ch)).lower()
+
+
 def band_name(khz: float) -> str:
     m = 300000 / khz
     for b in (120, 90, 75, 60, 49, 41, 31, 25, 22, 19, 16, 15, 13, 11):
@@ -114,6 +138,10 @@ class Controller(threading.Thread):
         self._noise_at = 0.0
         self._window: collections.deque = collections.deque()
         self.stopped = threading.Event()
+        # Search filter (set by the GUI): only matching stations are scanned,
+        # listed and chosen by Auto.  None = all stations.
+        self.matcher = None
+        self.query = ""
         if demo:
             global SETTLE_S, SAMPLE_S, SCAN_SETTLE_S, SCAN_SAMPLE_S
             SETTLE_S, SAMPLE_S, SCAN_SETTLE_S, SCAN_SAMPLE_S = 0.3, 0.6, 0.05, 0.3
@@ -143,7 +171,9 @@ class Controller(threading.Thread):
                 setattr(self, k, v)
 
     def candidates(self, min_left: int = sch.MIN_REMAINING_MIN) -> list:
-        return sch.on_air_now(self.entries, self.season, self.langs, sch.utcnow(), min_left)
+        cands = sch.on_air_now(self.entries, self.season, self.langs, sch.utcnow(), min_left)
+        m = self.matcher
+        return [c for c in cands if m(c)] if m else cands
 
     def ranked(self, min_left: int = 1) -> list:
         """Strongest measured first; unmeasured last (by schedule score)."""
@@ -234,7 +264,18 @@ class Controller(threading.Thread):
             log.info("Auto mode")
             self._set(auto=True, listen_since=None, msg="")
         elif cmd[0] == "scan" and self.radio.has_meter:
-            self._scan(full=True)
+            self._scan(full=self.matcher is None)
+        elif cmd[0] == "filter":
+            _, query, matcher = cmd
+            self._set(matcher=matcher, query=query, auto=True, listen_since=None,
+                      msg=(f"Searching for '{query}'" if matcher else ""))
+            if matcher:
+                n = len(self.candidates(min_left=1))
+                log.info("Search '%s': %d stations on the air", query, n)
+                if self.radio.has_meter and self._scan(full=False, all_now=True):
+                    self._set(msg=f"Showing {n} stations matching '{query}', strongest first")
+            else:
+                log.info("Search cleared")
 
     def _manual_step(self) -> None:
         v = self.radio.smeter()
@@ -261,17 +302,22 @@ class Controller(threading.Thread):
                      s_text(self.noise), s_text(self.start_db()), s_text(self.stay_db()))
         self._noise_at = time.monotonic()
 
-    def _scan(self, full: bool) -> bool:
+    def _scan(self, full: bool, all_now: bool = False) -> bool:
+        """Measure on-air frequencies (AGC fast).  full: all, and remember the
+        time of the full scan.  all_now: all current candidates (e.g. the
+        matches of a search) without counting as a full scan.  Otherwise the
+        strongest REFRESH_TOP plus any not measured recently."""
         now = time.monotonic()
-        cands = self.candidates()
-        if not full:
+        cands = self.candidates(min_left=1 if all_now else sch.MIN_REMAINING_MIN)
+        if not full and not all_now:
             with self._lock:
                 rd = dict(self.readings)
             top = [c for c in self.ranked(sch.MIN_REMAINING_MIN) if c.khz in rd][:REFRESH_TOP]
             new = [c for c in cands if c.khz not in rd or now - rd[c.khz][1] > 3 * SCAN_STALE_S]
             cands = top + [c for c in new if c not in top]
         cands.sort(key=lambda c: c.khz)
-        log.info("%s scan: %d frequencies", "Full" if full else "Refresh", len(cands))
+        log.info("%s scan: %d frequencies", "Full" if full else ("Search" if all_now else "Refresh"),
+                 len(cands))
         for i, c in enumerate(cands, 1):
             self._set(phase=f"scanning {i} of {len(cands)}")
             if self._cmd_waiting() or not self._tune(c.khz, AGC_FAST):
@@ -285,8 +331,9 @@ class Controller(threading.Thread):
                 return False
             with self._lock:
                 self.readings[c.khz] = (v, time.monotonic())
-        if full:
+        if full and self.matcher is None:
             self.last_scan_full = time.monotonic()
+        self._last_scan_end = time.monotonic()
         return True
 
     def _auto_step(self) -> None:
@@ -303,8 +350,10 @@ class Controller(threading.Thread):
             return
         if time.monotonic() - self._noise_at > 3600:
             self._measure_noise()
-        full = self.last_scan_full == 0 or time.monotonic() - self.last_scan_full > 2 * 3600
-        if not self._scan(full=full):
+        full = self.matcher is None and (
+            self.last_scan_full == 0 or time.monotonic() - self.last_scan_full > 2 * 3600)
+        just_scanned = time.monotonic() - getattr(self, "_last_scan_end", -1e9) < 120
+        if (full or not just_scanned) and not self._scan(full=full):
             return
         now = time.monotonic()
         with self._lock:
@@ -397,7 +446,11 @@ class SettingsDialog(tk.Toplevel):
         self.mlist.configure(yscrollcommand=sb.set)
         self.mlist.pack(side="left", fill="both")
         sb.pack(side="right", fill="y")
+        self.selected = ttk.Label(f, font=("Segoe UI", 9, "bold"))
+        self.selected.grid(row=9, column=0, columnspan=3, sticky="w", **pad)
+        self.mlist.bind("<<ListboxSelect>>", lambda _e: self._show_selected())
         self._refilter()
+        self._show_selected()
 
         ttk.Label(f, text="Port:").grid(row=3, column=0, sticky="w", **pad)
         self.port = ttk.Combobox(f, values=self._ports(), width=28)
@@ -463,6 +516,14 @@ class SettingsDialog(tk.Toplevel):
         except Exception:
             return []
 
+    def _show_selected(self) -> None:
+        sel = self.mlist.curselection()
+        if sel:
+            label = self._shown[sel[0]].label()
+        else:
+            label = self.s.get("model_label") or "none"
+        self.selected.config(text=f"Selected radio: {label}")
+
     def _refilter(self) -> None:
         q = self.filter.get().lower().split()
         self.mlist.delete(0, "end")
@@ -518,6 +579,7 @@ class MainWindow:
         self._list_khz: list[float] = []
         self._models = None
         self._connecting = False
+        self._query, self._matcher = "", None
         self._apply_home()
 
         root.title(APP_NAME)
@@ -544,9 +606,9 @@ class MainWindow:
         self.local = ttk.Label(left, font=("Segoe UI", 11))
         self.local.pack(anchor="w")
 
-        now = ttk.LabelFrame(left, text="Now tuned", padding=10)
+        now = ttk.LabelFrame(left, text="Now tuned", padding=(10, 4, 10, 8))
         now.pack(fill="x", pady=(10, 0))
-        self.freq = ttk.Label(now, font=("Segoe UI", 34, "bold"))
+        self.freq = ttk.Label(now, font=("Segoe UI", 30, "bold"))
         self.freq.pack(anchor="w")
         self.band = ttk.Label(now, foreground="gray")
         self.band.pack(anchor="w")
@@ -559,7 +621,7 @@ class MainWindow:
         self.cochan = ttk.Label(now, foreground="gray", wraplength=600)
         self.cochan.pack(anchor="w", pady=(2, 0))
 
-        sig = ttk.LabelFrame(left, text="Signal", padding=10)
+        sig = ttk.LabelFrame(left, text="Signal", padding=(10, 4, 10, 8))
         sig.pack(fill="x", pady=(10, 0))
         row = ttk.Frame(sig)
         row.pack(fill="x")
@@ -583,8 +645,23 @@ class MainWindow:
         self.msg = ttk.Label(left, foreground="gray", wraplength=600)
         self.msg.pack(anchor="w")
 
-        ttk.Label(right, text="Active now — strongest first",
-                  font=("Segoe UI", 10, "bold")).pack(anchor="w")
+        srow = ttk.Frame(right)
+        srow.pack(fill="x", pady=(0, 6))
+        ttk.Label(srow, text="Search:").pack(side="left")
+        self.search_var = tk.StringVar()
+        self.search_entry = ttk.Entry(srow, textvariable=self.search_var, width=24)
+        self.search_entry.pack(side="left", padx=4)
+        self.search_entry.bind("<Return>", lambda _e: self.on_search())
+        self.search_entry.bind("<Escape>", lambda _e: self.on_clear_search())
+        ttk.Button(srow, text="Search", width=8, command=self.on_search).pack(side="left")
+        ttk.Button(srow, text="Clear", width=7, command=self.on_clear_search).pack(side="left",
+                                                                                padx=4)
+        self.list_title = ttk.Label(right, text="Active now — strongest first",
+                                    font=("Segoe UI", 10, "bold"))
+        self.list_title.pack(anchor="w")
+        ttk.Label(right, text="Search by station, country, language, target area or site, "
+                  "e.g. BBC, China, Brazil, Portuguese", foreground="gray",
+                  wraplength=440).pack(anchor="w")
         tf = ttk.Frame(right)
         tf.pack(fill="both", expand=True, pady=(4, 0))
         self.tree = ttk.Treeview(tf, columns=("khz", "sig", "station", "country"),
@@ -651,6 +728,8 @@ class MainWindow:
                 return
             radio = HamlibRadio(s["model"], s["port"], s["baud"], s["preamp"],
                                 s["serial_lines_off"], s["extra_conf"])
+            if s["model"] in s.get("rts_refused_models", []):
+                radio._rts_off = False       # learned earlier: DTR only, skip the failed try
         self._connecting = True
         self.status.config(text=f"Connecting to {s['model_label'] or 'demo radio'}…")
 
@@ -662,12 +741,23 @@ class MainWindow:
     def _connected(self, radio, ok: bool) -> None:
         self._connecting = False
         if not ok:
-            messagebox.showerror(APP_NAME, f"Could not connect to the radio:\n\n{radio.last_error}"
-                                           "\n\nCheck File > Settings (model, port, baud rate) "
-                                           "and that no other program is using the port.")
+            s = self.settings
+            baud = s["baud"] or "the radio's default"
+            messagebox.showerror(APP_NAME, (
+                f"Could not connect to the radio.\n\nRadio model: {s['model_label']}\n"
+                f"Port: {s['port'] or '(none)'}    Baud rate: {baud}\n\n{radio.last_error}\n\n"
+                "Check that the model matches your radio exactly (File > Settings), that the "
+                "port and baud rate match the radio's CAT settings, and that no other program "
+                "is using the port."))
             self.status.config(text="Not connected")
             return
         self.radio = radio
+        s = self.settings
+        if (isinstance(radio, HamlibRadio) and not radio._rts_off
+                and s["model"] not in s.get("rts_refused_models", [])):
+            s.setdefault("rts_refused_models", []).append(s["model"])
+            save_settings(s)
+            log.info("Remembered: model %s connects with only DTR held off", s["model"])
         self.ctl = Controller(radio, self.entries, self.season, self.settings,
                               demo=self.settings["demo"])
         self.ctl.start()
@@ -791,13 +881,22 @@ class MainWindow:
 
     def _tick_list(self) -> None:
         self.root.after(3000, self._tick_list)
+        self._refresh_list()
+
+    def _refresh_list(self) -> None:
         if self.ctl:
             ranked = self.ctl.ranked()
             rd = self.ctl.snapshot()["readings"]
             tuned = self.ctl.khz
         else:
             ranked = sch.on_air_now(self.entries, self.season, self._langs(), sch.utcnow(), 1)
+            if self._matcher:
+                ranked = [c for c in ranked if self._matcher(c)]
             rd, tuned = {}, None
+        if self._query:
+            self.list_title.config(text=f"{len(ranked)} matching '{self._query}' — strongest first")
+        else:
+            self.list_title.config(text=f"Active now ({len(ranked)}) — strongest first")
         top = self.tree.yview()[0]
         self.tree.delete(*self.tree.get_children())
         self._list_khz = []
@@ -828,6 +927,64 @@ class MainWindow:
         if sel and self.ctl:
             self._target = float(sel[0])
             self.ctl.send("goto", self._target)
+
+    # ── search ──
+    def _search_text(self, e) -> str:
+        """Everything a search can match for one schedule entry."""
+        place, _ = self.codes.site(e)
+        parts = [e.station, e.itu, self.codes.country(e.itu), COUNTRY_ALIASES.get(e.itu, ""),
+                 self.codes.language(e.lang) if e.lang else "", self.codes.target(e.target),
+                 COUNTRY_ALIASES.get(e.target, ""), place]
+        host = e.site[1:].partition("-")[0] if e.site.startswith("/") else ""
+        if host:
+            parts += [self.codes.country(host), COUNTRY_ALIASES.get(host, "")]
+        return fold(" ".join(parts))
+
+    def _make_matcher(self, query: str):
+        words = fold(query).split()
+        if not words:
+            return None
+        cache: dict = {}
+
+        def match(c) -> bool:
+            for e, _ in c.entries:
+                key = id(e)
+                if key not in cache:
+                    cache[key] = self._search_text(e)
+                if all(w in cache[key] for w in words):
+                    return True
+            return False
+        return match
+
+    def on_search(self) -> None:
+        query = self.search_var.get().strip()
+        if not query:
+            return self.on_clear_search()
+        matcher = self._make_matcher(query)
+        now_on = sch.on_air_now(self.entries, self.season, self._langs(), sch.utcnow(), 1)
+        n = sum(1 for c in now_on if matcher(c))
+        if n == 0:
+            messagebox.showinfo(APP_NAME, f"No station on the air now matches '{query}'. "
+                                "Try a station name (BBC), a country (China, Brazil), a "
+                                "language (Spanish) or a target area (Europe).")
+            return
+        self._query, self._matcher = query, matcher
+        self._target = None
+        log.info("Search '%s': %d stations on the air now", query, n)
+        if self.ctl:
+            self.ctl.send("filter", query, matcher)
+        self._tick_list_now()
+
+    def on_clear_search(self) -> None:
+        self.search_var.set("")
+        if self._query and self.ctl:
+            self.ctl.send("filter", "", None)
+        self._query, self._matcher = "", None
+        self._tick_list_now()
+
+    def _tick_list_now(self) -> None:
+        """Refresh the list at once (its 3-second timer keeps running)."""
+        self.root.after(50, self._refresh_list)
 
     def on_auto(self) -> None:
         self._target = None

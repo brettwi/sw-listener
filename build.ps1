@@ -1,4 +1,5 @@
-# Builds dist\SW Listener\ (PyInstaller, one folder) and the release zip.
+# Builds dist\SW Listener\ (PyInstaller, one folder) and the installer
+# dist\SWListener-Setup-<version>.exe (Inno Setup 6).
 # Hamlib comes from a WSJT-X installation (rigctld + DLLs); pass -HamlibDir to
 # use another Hamlib 4.x bin folder.
 param([string]$HamlibDir = "C:\WSJT\wsjtx\bin")
@@ -24,13 +25,17 @@ python -m PyInstaller --noconfirm --clean --windowed --name SWListener `
     --distpath dist --workpath build SWListener.py
 if ($LASTEXITCODE) { throw "PyInstaller failed" }
 
-# 3. Release folder and zip
+# 3. Program folder (what the installer installs)
 $rel = "dist\SW Listener"
 Remove-Item -Recurse -Force $rel -ErrorAction SilentlyContinue
 Move-Item dist\SWListener $rel
-Copy-Item installer\Install.cmd, installer\Uninstall.cmd, installer\README.txt,
-          HAMLIB-NOTICE.txt, LICENSE $rel
-$zip = "dist\SWListener-$version-win64.zip"
-Remove-Item $zip -ErrorAction SilentlyContinue
-Compress-Archive -Path $rel -DestinationPath $zip
-Write-Host "Built $zip"
+Copy-Item installer\README.txt, HAMLIB-NOTICE.txt, LICENSE $rel
+
+# 4. Installer (Inno Setup 6, free: winget install JRSoftware.InnoSetup)
+$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
+          "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+          "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw "Inno Setup 6 not found. Install it with: winget install JRSoftware.InnoSetup" }
+& $iscc /Q "/DAppVersion=$version" installer\SWListener.iss
+if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed." }
+Write-Host "Built dist\SWListener-Setup-$version.exe"

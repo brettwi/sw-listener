@@ -1,5 +1,7 @@
 # SW Listener
 
+<img src="swlistener.png" width="96" alt="SW Listener icon">
+
 A receive-only shortwave broadcast listener for Windows. It works with any radio
 that [Hamlib](https://hamlib.github.io/) supports (about 300 models).
 
@@ -9,6 +11,9 @@ that [Hamlib](https://hamlib.github.io/) supports (about 300 models).
 - **Auto**: listens to the strongest station for 30 minutes while it stays above listening
   level, then moves on. Weak or faded stations are skipped.
 - **Back / Forward** step through the active stations; double-click one to tune it.
+- **Search** (BBC, China, Brazil, Portuguese, Europe…) matches station, country, language,
+  target area and transmitter site; the matches are scanned and listed strongest first, and
+  Auto and Back / Forward then stay within them.
 - Shows frequency, station, language, target area, the transmitter site with distance and
   bearing from your grid square, UTC and local time, and a live S-meter.
 - Sets the radio to AM, AGC slow, preamp on (configurable) and attenuator off, and restores
@@ -16,17 +21,14 @@ that [Hamlib](https://hamlib.github.io/) supports (about 300 models).
 
 ## Download and install
 
-1. Download **SWListener-1.0.1-win64.zip** from
-   [Releases](../../releases/latest).
-2. Unzip it, then double-click **Install.cmd**. It copies the program to
-   `%LOCALAPPDATA%\Programs\SW Listener` and adds Start Menu and Desktop shortcuts. It
-   needs no administrator rights. You can also run `SWListener.exe` straight from the
-   unzipped folder.
+1. Download **SWListener-Setup-1.1.0.exe** from [Releases](../../releases/latest).
+2. Run it. It installs for your Windows user only (no administrator password) and adds
+   Start Menu entries and, optionally, a Desktop shortcut.
 3. On first start, **File > Settings** opens: choose your radio, COM port and baud rate.
    Tick *Demo mode* to try it without a radio.
 
-The program isn't code-signed, so Windows SmartScreen may warn about it: click
-*More info* > *Run anyway*.
+The installer isn't code-signed, so Windows SmartScreen may warn about it: click
+*More info* > *Run anyway*. Uninstall from Windows Settings > Apps.
 
 ## Receive only
 
@@ -42,7 +44,7 @@ reports no S-meter through Hamlib still works, but the list can't be sorted by s
 
 ## Build from source
 
-Requires Python 3.11+ and a Hamlib 4.x `bin` folder. The build script uses a WSJT-X
+Requires Python 3.11+, [Inno Setup 6](https://jrsoftware.org/isinfo.php) and a Hamlib 4.x `bin` folder. The build script uses a WSJT-X
 installation (`C:\WSJT\wsjtx\bin`) by default.
 
 ```powershell
@@ -50,7 +52,7 @@ pip install -r requirements.txt
 .\build.ps1                       # or: .\build.ps1 -HamlibDir "C:\path\to\hamlib\bin"
 ```
 
-The result is `dist\SW Listener\` and `dist\SWListener-<version>-win64.zip`.
+The result is `dist\SWListener-Setup-<version>.exe`.
 Run `python SWListener.py` to start it from source.
 
 ## Files

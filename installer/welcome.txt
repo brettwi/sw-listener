@@ -1,0 +1,22 @@
+Welcome to SW Listener, a free, receive-only shortwave broadcast listener.
+
+What it does:
+  - Downloads the free EiBi shortwave schedule and lists the AM broadcasts
+    on the air right now
+  - Scans them and sorts the list strongest first
+  - Auto: listens to the strongest station for 30 minutes while it stays
+    above listening level, then moves on
+  - Search (BBC, China, Brazil, Portuguese, Europe...): scans the matches
+    and lists them strongest first
+  - Back / Forward or double-click to choose a station
+
+What you need:
+  - Windows 10 or 11 (64-bit) and an internet connection
+  - A radio supported by Hamlib (about 300 models) connected by USB/serial
+    CAT, or none at all: Demo mode works without a radio
+
+After installing, SW Listener opens its Settings window. Choose your radio
+model exactly, its COM port and baud rate, and click OK.
+
+Receive only: SW Listener has no transmit or PTT command, and it keeps DTR
+(and RTS where the radio allows) off on the serial port.
