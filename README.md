@@ -16,7 +16,7 @@ that [Hamlib](https://hamlib.github.io/) supports (about 300 models).
 
 ## Download and install
 
-1. Download **SWListener-1.0.0-win64.zip** from
+1. Download **SWListener-1.0.1-win64.zip** from
    [Releases](../../releases/latest).
 2. Unzip it, then double-click **Install.cmd**. It copies the program to
    `%LOCALAPPDATA%\Programs\SW Listener` and adds Start Menu and Desktop shortcuts. It

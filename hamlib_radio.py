@@ -22,7 +22,9 @@ import time
 from dataclasses import dataclass
 from typing import Optional
 
-from app_paths import BUNDLE_DIR
+from app_paths import BUNDLE_DIR, DATA_DIR
+
+RIGCTLD_LOG = os.path.join(DATA_DIR, "rigctld.log")
 
 log = logging.getLogger("hamlib")
 
@@ -108,6 +110,10 @@ class HamlibRadio:
         self.preamp_steps: list[int] = []
         self.has_meter = False
         self.last_error = ""
+        # RTS is held off too, unless the radio's Hamlib driver uses hardware
+        # flow control (RTS/CTS), as the Yaesu FT-891's does: then Hamlib
+        # refuses rts_state ("cannot set RTS with hardware handshake").
+        self._rts_off = True
 
     # ── rigctld process and protocol ──
     def _start(self) -> None:
@@ -126,20 +132,23 @@ class HamlibRadio:
         conf = []
         is_serial = self.port.upper().startswith("COM") or self.port.startswith("\\\\.\\")
         if self.serial_lines_off and is_serial:
-            conf += ["dtr_state=OFF", "rts_state=OFF"]
+            conf.append("dtr_state=OFF")
+            if self._rts_off:
+                conf.append("rts_state=OFF")
         if self.extra_conf:
             conf.append(self.extra_conf)
         if conf:
             args.append("--set-conf=" + ",".join(conf))
         log.info("Starting %s", " ".join(args))
-        self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+        # rigctld's messages go to a file: a pipe nobody reads could fill and stall it
+        self._errf = open(RIGCTLD_LOG, "wb")
+        self.proc = subprocess.Popen(args, stdout=self._errf, stderr=subprocess.STDOUT,
                                      stdin=subprocess.DEVNULL, creationflags=CREATE_NO_WINDOW)
         t_end = time.monotonic() + 15
         while time.monotonic() < t_end:
             if self.proc.poll() is not None:
-                err = (self.proc.stderr.read() or b"").decode(errors="replace")
-                tail = [ln for ln in err.splitlines() if "init" not in ln.lower()][-4:]
-                raise RigError("rigctld exited: " + (" / ".join(tail) or f"code {self.proc.returncode}"))
+                raise RigError("rigctld exited: " + (self._stderr_tail()
+                                                     or f"code {self.proc.returncode}"))
             try:
                 self.sock = socket.create_connection(("127.0.0.1", tcp), timeout=2)
                 self.sock.settimeout(5)
@@ -148,6 +157,15 @@ class HamlibRadio:
             except OSError:
                 time.sleep(0.2)
         raise RigError("rigctld did not start listening within 15 s")
+
+    def _stderr_tail(self, n: int = 3) -> str:
+        """rigctld's last meaningful messages (its startup 'init' lines skipped)."""
+        try:
+            with open(RIGCTLD_LOG, encoding="utf-8", errors="replace") as f:
+                lines = [ln.strip() for ln in f if ln.strip() and "init" not in ln.lower()]
+            return " / ".join(lines[-n:])
+        except OSError:
+            return ""
 
     def _cmd(self, cmd: str) -> tuple[int, dict, list[str]]:
         """Send one extended-protocol command.  Returns (RPRT code, {key: value},
@@ -221,6 +239,28 @@ class HamlibRadio:
 
     # ── public interface ──
     def open(self) -> bool:
+        for attempt in (1, 2):
+            ok = self._open_once()
+            if ok:
+                self.last_error = ""
+                return True
+            if attempt == 2:
+                return False
+            # Hamlib refuses rts_state on radios whose driver uses RTS/CTS flow
+            # control ("cannot set RTS with hardware handshake", Yaesu FT-891).
+            # rigctld's message is not reliably readable, so retry once on any
+            # failure of a serial radio with only DTR held off.
+            is_serial = self.port.upper().startswith("COM") or self.port.startswith("\\\\.\\")
+            if self._rts_off and self.serial_lines_off and is_serial:
+                log.warning("First connection failed (%s); retrying with only DTR held off "
+                            "(radios whose Hamlib driver uses RTS/CTS flow control refuse "
+                            "the RTS setting)", self.last_error)
+                self._rts_off = False
+                continue
+            return False
+        return False
+
+    def _open_once(self) -> bool:
         try:
             self._start()
             freq = self._value("get_freq")
@@ -244,7 +284,13 @@ class HamlibRadio:
             self._front_end()
             return True
         except Exception as e:                # any failure: never leave rigctld running
-            self.last_error = str(e)
+            if self.proc:
+                try:
+                    self.proc.wait(1)
+                except subprocess.TimeoutExpired:
+                    pass
+            tail = self._stderr_tail()
+            self.last_error = str(e) + ((" — Hamlib: " + tail) if tail else "")
             log.error("Radio: %s", e, exc_info=not isinstance(e, RigError))
             self.close()
             return False
@@ -321,6 +367,12 @@ class HamlibRadio:
             except subprocess.TimeoutExpired:
                 self.proc.kill()
         self.proc = None
+        if getattr(self, "_errf", None):
+            try:
+                self._errf.close()
+            except OSError:
+                pass
+            self._errf = None
 
 
 class DemoRadio:

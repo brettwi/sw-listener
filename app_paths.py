@@ -5,7 +5,7 @@ import os
 import sys
 
 APP_NAME = "SW Listener"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 
 DATA_DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), APP_NAME)
 os.makedirs(DATA_DIR, exist_ok=True)

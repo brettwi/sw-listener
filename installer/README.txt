@@ -1,4 +1,4 @@
-SW Listener 1.0.0 — shortwave broadcast listener for any Hamlib radio
+SW Listener 1.0.1 — shortwave broadcast listener for any Hamlib radio
 =====================================================================
 
 INSTALL
