@@ -1,0 +1,27 @@
+Hamlib — radio control libraries
+================================
+
+The _internal\hamlib\ folder of SW Listener contains unmodified binaries of Hamlib 4.6.1
+(64-bit), as distributed with WSJT-X 2.7.0:
+
+  rigctld-wsjtx.exe        Hamlib's rigctld network daemon (GNU GPL v2 or later)
+  libhamlib-4.dll          Hamlib library (GNU LGPL v2.1 or later)
+  libusb-1.0.dll           libusb (GNU LGPL v2.1 or later)
+  libgcc_s_seh-1.dll,
+  libstdc++-6.dll,
+  libwinpthread-1.dll      GCC / MinGW-w64 runtime libraries (GPL with the GCC
+                           Runtime Library Exception; winpthreads: MIT/BSD)
+
+SW Listener runs rigctld as a separate program and talks to it over a local
+TCP socket.
+
+Source code:
+  Hamlib:   https://github.com/Hamlib/Hamlib   (release 4.6.1)
+            https://hamlib.github.io/
+  WSJT-X:   https://sourceforge.net/projects/wsjt/  (build that bundles Hamlib)
+  libusb:   https://github.com/libusb/libusb
+  MinGW-w64: https://www.mingw-w64.org/
+
+License texts:
+  GPL v2:   https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+  LGPL 2.1: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
