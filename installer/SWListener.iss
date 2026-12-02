@@ -4,7 +4,7 @@
 
 #define AppName "SW Listener"
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.2.1"
 #endif
 #define AppExe "SWListener.exe"
 
@@ -14,6 +14,7 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher=Brett Williams, WA6SXU
+AppContact=WA6SXU@ARRL.NET
 AppPublisherURL=https://github.com/brettwi/sw-listener
 AppSupportURL=https://github.com/brettwi/sw-listener/issues
 AppUpdatesURL=https://github.com/brettwi/sw-listener/releases

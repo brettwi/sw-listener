@@ -29,7 +29,7 @@ from tkinter import messagebox, ttk
 from typing import Optional
 
 import schedule as sch
-from app_paths import APP_AUTHOR, APP_NAME, APP_VERSION, BUNDLE_DIR, DATA_DIR
+from app_paths import APP_AUTHOR, APP_FEEDBACK, APP_NAME, APP_VERSION, BUNDLE_DIR, DATA_DIR
 from hamlib_radio import AGC_FAST, AGC_SLOW, DemoRadio, HamlibRadio, list_models
 
 log = logging.getLogger("swlistener")
@@ -726,6 +726,7 @@ class MainWindow:
                       command=lambda: webbrowser.open("http://www.eibispace.de/"))
         h.add_command(label="Open log folder", command=lambda: os.startfile(DATA_DIR))
         h.add_separator()
+        h.add_command(label=f"Send feedback… ({APP_FEEDBACK})", command=self.feedback)
         h.add_command(label=f"About {APP_NAME}", command=self.about)
         m.add_cascade(label="Help", menu=h)
         self.root.config(menu=m)
@@ -816,13 +817,21 @@ class MainWindow:
 
     def about(self) -> None:
         messagebox.showinfo(f"About {APP_NAME}", (
-            f"{APP_NAME} {APP_VERSION}\n\nAuthor: {APP_AUTHOR}\n\nReceive-only shortwave broadcast listener for any "
+            f"{APP_NAME} {APP_VERSION}\n\nAuthor: {APP_AUTHOR}\nFeedback: {APP_FEEDBACK}\n\n"
+            "Receive-only shortwave broadcast listener for any "
             "radio supported by Hamlib.\n\nSchedule: EiBi (Eike Bierwirth), eibispace.de\n"
             "Radio control: Hamlib (LGPL/GPL), hamlib.github.io\n\n"
             "This program never transmits: it has no PTT or transmit command.\n\n"
             "Free software under the MIT License. Provided \"as is\", without warranty of "
             "any kind, express or implied, including merchantability and fitness for a "
             "particular purpose. Use at your own risk."))
+
+    def feedback(self) -> None:
+        """Open a new email to the author (default mail program)."""
+        from urllib.parse import quote
+        subject = quote(f"{APP_NAME} {APP_VERSION} feedback")
+        if not webbrowser.open(f"mailto:{APP_FEEDBACK}?subject={subject}"):
+            messagebox.showinfo(APP_NAME, f"Send feedback by email to {APP_FEEDBACK}")
 
     def on_exit(self) -> None:
         self.disconnect(then=self.root.destroy)

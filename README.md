@@ -21,7 +21,7 @@ that [Hamlib](https://hamlib.github.io/) supports (about 300 models).
 
 ## Download and install
 
-1. Download **SWListener-Setup-1.2.0.exe** from [Releases](../../releases/latest).
+1. Download **SWListener-Setup-1.2.1.exe** from [Releases](../../releases/latest).
 2. Run it. It installs for your Windows user only (no administrator password) and adds
    Start Menu entries and, optionally, a Desktop shortcut.
 3. On first start, **File > Settings** opens: choose your radio, COM port and baud rate.
@@ -64,6 +64,10 @@ Run `python SWListener.py` to start it from source.
 
 Settings, the schedule cache and the log are in `%APPDATA%\SW Listener`
 (*Help > Open log folder*).
+
+## Feedback
+
+Questions, bug reports and ideas: Brett Williams, WA6SXU, [WA6SXU@ARRL.NET](mailto:WA6SXU@ARRL.NET).
 
 ## Credits and licenses
 

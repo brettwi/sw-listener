@@ -5,8 +5,9 @@ import os
 import sys
 
 APP_NAME = "SW Listener"
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.2.1"
 APP_AUTHOR = "Brett Williams, WA6SXU"
+APP_FEEDBACK = "WA6SXU@ARRL.NET"
 
 DATA_DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), APP_NAME)
 os.makedirs(DATA_DIR, exist_ok=True)

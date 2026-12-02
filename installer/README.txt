@@ -1,4 +1,4 @@
-SW Listener 1.2.0 — shortwave broadcast listener for any Hamlib radio
+SW Listener 1.2.1 — shortwave broadcast listener for any Hamlib radio
 =====================================================================
 
 INSTALL
@@ -44,3 +44,5 @@ FILES
   (Help > Open log folder).
 
 Radio control by Hamlib (see HAMLIB-NOTICE.txt).  Schedule by EiBi.
+
+Feedback: Brett Williams, WA6SXU — WA6SXU@ARRL.NET
