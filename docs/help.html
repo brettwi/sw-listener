@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SW Listener Help</title>
+<style>
+  :root { --blue: #1d5b9a; --light: #eef4fb; --text: #222; --muted: #5a6470; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 17px; line-height: 1.55;
+         color: var(--text); margin: 0; background: #fafbfc; }
+  header { background: var(--blue); color: white; padding: 22px 28px; display: flex;
+           align-items: center; gap: 18px; }
+  header img { width: 64px; height: 64px; }
+  header h1 { margin: 0; font-size: 30px; }
+  header p { margin: 2px 0 0; opacity: .9; }
+  main { max-width: 900px; margin: 0 auto; padding: 10px 28px 60px; }
+  nav { background: var(--light); border-radius: 10px; padding: 14px 22px; margin: 22px 0; }
+  nav ol { margin: 6px 0; padding-left: 22px; }
+  nav a { color: var(--blue); }
+  h2 { color: var(--blue); border-bottom: 2px solid var(--light); padding-bottom: 4px;
+       margin-top: 44px; }
+  h2 .num { display: inline-block; background: var(--blue); color: white; width: 34px;
+            height: 34px; border-radius: 50%; text-align: center; line-height: 34px;
+            margin-right: 10px; font-size: 19px; }
+  ol.steps > li { margin: 10px 0; }
+  .shot { display: block; max-width: 100%; border: 1px solid #ccd3db; border-radius: 6px;
+          box-shadow: 0 2px 8px rgba(0,0,0,.12); margin: 14px 0 6px; }
+  .caption { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+  .tip { background: #fff8e1; border-left: 5px solid #f5b400; padding: 10px 16px;
+         border-radius: 4px; margin: 16px 0; }
+  .ok { background: #e8f5e9; border-left: 5px solid #43a047; padding: 10px 16px;
+        border-radius: 4px; margin: 16px 0; }
+  b.btn { display: inline-block; border: 1px solid #aab4bf; border-radius: 4px;
+          background: #f3f5f7; padding: 0 8px; font-weight: 600; white-space: nowrap; }
+  kbd { border: 1px solid #aab4bf; border-bottom-width: 2px; border-radius: 4px;
+        padding: 0 6px; background: white; font-family: inherit; }
+  table { border-collapse: collapse; margin: 10px 0; }
+  td { padding: 6px 12px; border-bottom: 1px solid #e3e8ee; vertical-align: top; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <img src="img/icon.png" alt="">
+  <div>
+    <h1>SW Listener Help</h1>
+    <p>Listen to shortwave broadcasts from around the world, the easy way.</p>
+  </div>
+</header>
+<main>
+
+<p>SW Listener finds the shortwave stations that are on the air right now, checks which
+ones your radio hears best, and tunes your radio to them. It <b>only listens</b>: it never
+transmits.</p>
+
+<nav>
+  <b>On this page</b>
+  <ol>
+    <li><a href="#radio">Set up your radio</a></li>
+    <li><a href="#scan">Your first scan</a></li>
+    <li><a href="#search">Search for a station or country</a></li>
+    <li><a href="#pick">Choose a station from the list</a></li>
+    <li><a href="#screen">What the screen shows</a></li>
+    <li><a href="#problems">If something goes wrong</a></li>
+  </ol>
+</nav>
+
+<h2 id="radio"><span class="num">1</span>Set up your radio</h2>
+
+<p><b>Before you start:</b></p>
+<ul>
+  <li>Connect your radio to the computer with its USB cable (the same cable you would use for
+      other radio programs) and turn the radio on.</li>
+  <li>Close any other program that controls the radio, such as WSJT-X or a logging program.
+      Only one program at a time can talk to the radio.</li>
+  <li>Connect an antenna. A longer wire outdoors hears much more than a short indoor one.</li>
+</ul>
+
+<p>The first time you start SW Listener, the <b>Settings</b> window opens by itself. (Later
+you can open it from the menu: <b>File &gt; Settings…</b>)</p>
+
+<img class="shot" src="img/settings.png" alt="The Settings window with a Yaesu FT-891 selected">
+<div class="caption">The Settings window, set up for a Yaesu FT-891 on COM4.</div>
+
+<ol class="steps">
+  <li><b>Find your radio.</b> In the <b>Search</b> box, type part of your radio's name, for
+      example <kbd>891</kbd>, <kbd>7300</kbd> or <kbd>TS-590</kbd>. Click your radio in the
+      list. Pick the model <i>exactly</i>: a similar model often uses a different language and
+      will not work. The line at the bottom, <b>Selected radio</b>, shows your choice.</li>
+  <li><b>Choose the Port.</b> Open the <b>Port</b> list and pick your radio's COM port
+      (for example <b>COM4</b>). Not sure which one?
+      <ul>
+        <li>Unplug the radio's USB cable, open the list and note the ports you see. Plug the
+            cable back in, wait a few seconds, close and reopen Settings: the new port is your
+            radio.</li>
+        <li>Some radios show <b>two</b> ports. Try the first (lower) number first.</li>
+      </ul></li>
+  <li><b>Choose the Baud rate.</b> It must match your radio's own setting, usually called
+      <b>CAT RATE</b> or <b>baud rate</b> in the radio's menu (for example 38400). If you
+      don't know it, leave <b>(default)</b>.</li>
+  <li><b>Preamp:</b> leave it on <b>on</b>. It helps you hear weak stations.</li>
+  <li>Leave the other boxes as they are and click <b class="btn">OK</b>.</li>
+</ol>
+
+<div class="tip"><b>No radio handy?</b> Tick <b>Demo mode</b> to try the program with a pretend
+radio. Untick it when you want to use your real radio.</div>
+
+<p>Optional: on the <b>Listening</b> tab you can enter your <b>grid square</b> (your
+Maidenhead locator, such as <kbd>FN31pr</kbd>). SW Listener then shows how far away each
+transmitter is and in which direction.</p>
+
+<h2 id="scan"><span class="num">2</span>Your first scan</h2>
+
+<p>After you click OK, SW Listener connects to your radio and starts working by itself. You
+don't need to do anything. Just <b>turn up the volume on your radio</b>.</p>
+
+<img class="shot" src="img/scanning.png" alt="SW Listener scanning the stations on the air">
+<div class="caption">The first scan. The status line says "scanning 12 of 185".</div>
+
+<ol class="steps">
+  <li><b>Measuring the noise</b> (about 20 seconds): it listens to a few empty frequencies to
+      learn how much background noise your antenna picks up.</li>
+  <li><b>Scanning</b> (about 5 to 8 minutes): it tunes to every station on the air right now
+      for a second or two and measures how strong it is. You will hear the radio jump from
+      station to station. That is normal. The list on the right fills in as it goes.</li>
+  <li><b>Listening:</b> when the scan is done, it tunes to the <b>strongest</b> station and
+      stays there for <b>30 minutes</b>, as long as the station stays strong enough to hear.
+      Then it moves on to the next good one. This is <b>Auto</b> mode.</li>
+</ol>
+
+<img class="shot" src="img/main.png" alt="The station list sorted strongest first">
+<div class="caption">After the scan: the list is sorted with the strongest stations at the
+top.</div>
+
+<div class="ok">The station list is always sorted <b>strongest first</b>. Stations near the top
+are the ones you are most likely to hear clearly.</div>
+
+<h2 id="search"><span class="num">3</span>Search for a station or country</h2>
+
+<p>Want only the BBC, or only stations from China? Use the <b>Search</b> box above the
+list.</p>
+
+<ol class="steps">
+  <li>Click in the <b>Search</b> box and type a word, for example:
+      <kbd>BBC</kbd>, <kbd>China</kbd>, <kbd>Brazil</kbd>, <kbd>Cuba</kbd>,
+      <kbd>Spanish</kbd>, <kbd>Portuguese</kbd> or <kbd>Europe</kbd>.</li>
+  <li>Press <kbd>Enter</kbd> (or click <b class="btn">Search</b>).</li>
+  <li>SW Listener checks just those stations (this takes about a minute) and shows them
+      <b>strongest first</b>. Then it tunes to the strongest one.</li>
+  <li>To see all stations again, click <b class="btn">Clear</b>.</li>
+</ol>
+
+<img class="shot" src="img/search.png" alt="Search results for Brazil, strongest first">
+<div class="caption">A search for "Brazil": 14 stations, strongest at the top.</div>
+
+<div class="tip">Search looks at the station name, its country, its language, the area it
+broadcasts to and where its transmitter is. Accents and spelling don't matter:
+"Brazil" also finds "Brasil", and "radio" finds "Rádio". If nothing matches, the station is
+probably not on the air at this hour. Try again later.</div>
+
+<h2 id="pick"><span class="num">4</span>Choose a station from the list</h2>
+
+<ul>
+  <li><b>Double-click</b> any station in the list. The radio tunes to it right away, and the
+      left side of the window shows its name, language and where it comes from.</li>
+  <li><b class="btn">◀ Back</b> and <b class="btn">Forward ▶</b> step to the previous or next
+      station in the list (one step stronger or weaker).</li>
+  <li>When you choose a station yourself, SW Listener stays on it (the status line says
+      <b>MANUAL</b>) until you choose another one.</li>
+  <li>Click <b class="btn">Auto</b> to let SW Listener choose again by itself.</li>
+  <li><b class="btn">Rescan</b> measures all stations again, for example after you change
+      antennas or when band conditions change at sunrise or sunset.</li>
+</ul>
+
+<img class="shot" src="img/picked.png" alt="A station chosen by double-clicking it">
+<div class="caption">Rádio Saturno was double-clicked. The highlighted row is the station you
+are tuned to.</div>
+
+<h2 id="screen"><span class="num">5</span>What the screen shows</h2>
+
+<table>
+  <tr><td>UTC / Local</td><td>The time now. Broadcast schedules use UTC.</td></tr>
+  <tr><td>Big number</td><td>The frequency your radio is tuned to, in kHz.</td></tr>
+  <tr><td>Station name</td><td>Who is broadcasting, the language, who it is meant for, and
+      how many minutes of the broadcast are left.</td></tr>
+  <tr><td>Transmitter</td><td>Where the signal comes from (and, if you entered your grid
+      square, how far away it is).</td></tr>
+  <tr><td>Also scheduled here</td><td>Other stations that share the same frequency. You may
+      hear one of them instead.</td></tr>
+  <tr><td>Signal bar</td><td>How strong the station is right now. <b>S9</b> is strong;
+      <b>S9+20</b> is very strong; <b>S3</b> is weak. Green means good enough to listen to.
+      </td></tr>
+  <tr><td>Signal column</td><td>The strength measured during the last scan.</td></tr>
+  <tr><td>Bottom line</td><td>Which radio is connected. "Receive only" is a reminder that the
+      program never transmits.</td></tr>
+</table>
+
+<h2 id="problems"><span class="num">6</span>If something goes wrong</h2>
+
+<table>
+  <tr><td>"Could not connect to the radio"</td>
+      <td>Check, in <b>File &gt; Settings</b>, that the radio <b>model is exactly right</b>,
+      the <b>Port</b> is your radio's COM port, and the <b>Baud rate</b> matches the radio's
+      CAT RATE setting. Make sure the radio is on and that no other program (WSJT-X, a
+      logger) is using it.</td></tr>
+  <tr><td>"Nothing strong enough"</td>
+      <td>Your antenna isn't hearing any station well at the moment. Wait a while (conditions
+      change through the day), try a better antenna, or double-click a station yourself to
+      listen anyway.</td></tr>
+  <tr><td>I hear nothing</td>
+      <td>Turn up the volume knob on the radio. Check that the antenna is connected.</td></tr>
+  <tr><td>I hear a different station</td>
+      <td>Schedules change, and several stations sometimes share a frequency. Try the next
+      one with <b class="btn">Forward ▶</b>.</td></tr>
+  <tr><td>Where are the logs?</td>
+      <td><b>Help &gt; Open log folder</b>. Send the file <b>sw_listener.log</b> to whoever is
+      helping you.</td></tr>
+</table>
+
+<div class="ok"><b>When you close SW Listener</b> (<b>File &gt; Exit</b> or the ✕), it puts your
+radio back the way it was: the same frequency, mode and settings as before you started.</div>
+
+<p style="color: var(--muted); font-size: 14px; margin-top: 40px">
+Station schedules: EiBi (Eike Bierwirth), eibispace.de. Radio control: Hamlib.
+SW Listener by Brett Williams, WA6SXU. Free software: github.com/brettwi/sw-listener<br>
+SW Listener is free to use, copy and share under the MIT License. It is provided "as is",
+without warranty of any kind, express or implied, including merchantability and fitness for
+a particular purpose. Use it at your own risk.</p>
+</main>
+</body>
+</html>

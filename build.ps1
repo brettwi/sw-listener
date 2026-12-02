@@ -21,7 +21,7 @@ foreach ($dll in "libhamlib-4.dll", "libusb-1.0.dll", "libgcc_s_seh-1.dll", "lib
 
 # 2. PyInstaller
 python -m PyInstaller --noconfirm --clean --windowed --name SWListener `
-    --icon swlistener.ico --add-data "swlistener.ico;." --add-data "hamlib;hamlib" `
+    --icon swlistener.ico --add-data "swlistener.ico;." --add-data "hamlib;hamlib" --add-data "docs;docs" `
     --distpath dist --workpath build SWListener.py
 if ($LASTEXITCODE) { throw "PyInstaller failed" }
 

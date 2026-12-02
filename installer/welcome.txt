@@ -18,5 +18,12 @@ What you need:
 After installing, SW Listener opens its Settings window. Choose your radio
 model exactly, its COM port and baud rate, and click OK.
 
+Help, with pictures, is always one click away: press F1 in SW Listener, use
+Help > SW Listener Help, or open "SW Listener Help" from the Start menu.
+
+Free software: SW Listener is free to use, copy and share under the MIT License.
+It is provided "as is", without warranty of any kind, including fitness for a
+particular purpose.
+
 Receive only: SW Listener has no transmit or PTT command, and it keeps DTR
 (and RTS where the radio allows) off on the serial port.

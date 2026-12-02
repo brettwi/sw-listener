@@ -21,7 +21,7 @@ that [Hamlib](https://hamlib.github.io/) supports (about 300 models).
 
 ## Download and install
 
-1. Download **SWListener-Setup-1.1.0.exe** from [Releases](../../releases/latest).
+1. Download **SWListener-Setup-1.2.0.exe** from [Releases](../../releases/latest).
 2. Run it. It installs for your Windows user only (no administrator password) and adds
    Start Menu entries and, optionally, a Desktop shortcut.
 3. On first start, **File > Settings** opens: choose your radio, COM port and baud rate.
@@ -29,6 +29,11 @@ that [Hamlib](https://hamlib.github.io/) supports (about 300 models).
 
 The installer isn't code-signed, so Windows SmartScreen may warn about it: click
 *More info* > *Run anyway*. Uninstall from Windows Settings > Apps.
+
+## Help
+
+A step-by-step guide with pictures is in [docs/help.html](docs/help.html). In the program,
+press **F1** or choose **Help > SW Listener Help**.
 
 ## Receive only
 
@@ -62,7 +67,8 @@ Settings, the schedule cache and the log are in `%APPDATA%\SW Listener`
 
 ## Credits and licenses
 
-- SW Listener: MIT license (see `LICENSE`).
+- SW Listener by Brett Williams, WA6SXU: free software under the MIT License (see `LICENSE`), provided
+  "as is", without warranty of any kind, including fitness for a particular purpose.
 - Schedule data: EiBi by Eike Bierwirth, http://www.eibispace.de/
 - Radio control: Hamlib, GPL/LGPL. The release bundles unmodified Hamlib 4.6.1 binaries;
   see `HAMLIB-NOTICE.txt` for the source links.

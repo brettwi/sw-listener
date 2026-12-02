@@ -5,7 +5,7 @@ a = Analysis(
     ['SWListener.py'],
     pathex=[],
     binaries=[],
-    datas=[('swlistener.ico', '.'), ('hamlib', 'hamlib')],
+    datas=[('swlistener.ico', '.'), ('hamlib', 'hamlib'), ('docs', 'docs')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

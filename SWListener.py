@@ -29,7 +29,7 @@ from tkinter import messagebox, ttk
 from typing import Optional
 
 import schedule as sch
-from app_paths import APP_NAME, APP_VERSION, DATA_DIR
+from app_paths import APP_AUTHOR, APP_NAME, APP_VERSION, BUNDLE_DIR, DATA_DIR
 from hamlib_radio import AGC_FAST, AGC_SLOW, DemoRadio, HamlibRadio, list_models
 
 log = logging.getLogger("swlistener")
@@ -51,6 +51,20 @@ SCAN_STALE_S = 25 * 60
 REFRESH_TOP = 25
 WEAK_RETRY_S, HEARD_RETRY_S = 20 * 60, 90 * 60
 WATCH_EVERY_S, WATCH_WINDOW_S, WATCH_GRACE_S = 2.0, 60.0, 20.0
+
+
+HELP_FILE = os.path.join(BUNDLE_DIR, "docs", "help.html")
+
+
+def open_help(section: str = "") -> None:
+    """Open the Help page in the default web browser (optionally at #section)."""
+    if not os.path.exists(HELP_FILE):
+        messagebox.showerror(APP_NAME, "The Help page is missing: " + HELP_FILE)
+        return
+    from pathlib import Path
+    url = Path(HELP_FILE).as_uri() + (f"#{section}" if section else "")   # spaces -> %20
+    if not webbrowser.open(url):
+        os.startfile(HELP_FILE)
 
 
 def load_settings() -> dict:
@@ -503,6 +517,7 @@ class SettingsDialog(tk.Toplevel):
 
         b = ttk.Frame(self)
         b.pack(fill="x", padx=10, pady=(0, 10))
+        ttk.Button(b, text="Help", command=lambda: open_help("radio")).pack(side="left")
         ttk.Button(b, text="Cancel", command=self.destroy).pack(side="right")
         ttk.Button(b, text="OK", command=self._ok, default="active").pack(side="right", padx=6)
         self.bind("<Escape>", lambda _e: self.destroy())
@@ -588,6 +603,7 @@ class MainWindow:
         root.geometry(f"{w}x{h}+{max(0, (sw - w) // 2)}+{max(0, (sh - h) // 2 - 20)}")
         root.minsize(min(980, sw - 40), min(600, sh - 90))
         root.protocol("WM_DELETE_WINDOW", self.on_exit)
+        root.bind_all("<F1>", lambda _e: open_help())
         self._menu()
 
         self.status = ttk.Label(root, relief="sunken", anchor="w", padding=(6, 2))
@@ -704,6 +720,8 @@ class MainWindow:
         r.add_command(label="Auto", command=self.on_auto)
         m.add_cascade(label="Radio", menu=r)
         h = tk.Menu(m, tearoff=False)
+        h.add_command(label="SW Listener Help", accelerator="F1", command=open_help)
+        h.add_separator()
         h.add_command(label="EiBi schedule website",
                       command=lambda: webbrowser.open("http://www.eibispace.de/"))
         h.add_command(label="Open log folder", command=lambda: os.startfile(DATA_DIR))
@@ -798,10 +816,13 @@ class MainWindow:
 
     def about(self) -> None:
         messagebox.showinfo(f"About {APP_NAME}", (
-            f"{APP_NAME} {APP_VERSION}\n\nReceive-only shortwave broadcast listener for any "
+            f"{APP_NAME} {APP_VERSION}\n\nAuthor: {APP_AUTHOR}\n\nReceive-only shortwave broadcast listener for any "
             "radio supported by Hamlib.\n\nSchedule: EiBi (Eike Bierwirth), eibispace.de\n"
             "Radio control: Hamlib (LGPL/GPL), hamlib.github.io\n\n"
-            "This program never transmits: it has no PTT or transmit command."))
+            "This program never transmits: it has no PTT or transmit command.\n\n"
+            "Free software under the MIT License. Provided \"as is\", without warranty of "
+            "any kind, express or implied, including merchantability and fitness for a "
+            "particular purpose. Use at your own risk."))
 
     def on_exit(self) -> None:
         self.disconnect(then=self.root.destroy)

@@ -4,7 +4,7 @@
 
 #define AppName "SW Listener"
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 #define AppExe "SWListener.exe"
 
@@ -13,7 +13,7 @@ AppId={{2DCA3E3D-7020-40A3-B626-6A28D94606D6}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher=SW Listener
+AppPublisher=Brett Williams, WA6SXU
 AppPublisherURL=https://github.com/brettwi/sw-listener
 AppSupportURL=https://github.com/brettwi/sw-listener/issues
 AppUpdatesURL=https://github.com/brettwi/sw-listener/releases
@@ -60,13 +60,14 @@ Source: "..\dist\SW Listener\*"; DestDir: "{app}"; Flags: ignoreversion recurses
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "Shortwave broadcast listener"
+Name: "{group}\{#AppName} Help"; Filename: "{app}\_internal\docs\help.html"; Comment: "How to set up your radio, scan, search and choose a station"
 Name: "{group}\{#AppName} log folder"; Filename: "{userappdata}\{#AppName}"; Comment: "Settings, schedule cache and logs"
 Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Launch {#AppName} now"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\README.txt"; Description: "Show the Read Me"; Flags: postinstall shellexec skipifsilent unchecked
+Filename: "{app}\_internal\docs\help.html"; Description: "Open the SW Listener Help (recommended the first time)"; Flags: postinstall shellexec skipifsilent
 
 [UninstallRun]
 ; Ask SW Listener to close normally first (it puts the radio back as it was),

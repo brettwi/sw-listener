@@ -1,4 +1,4 @@
-SW Listener 1.1.0 — shortwave broadcast listener for any Hamlib radio
+SW Listener 1.2.0 — shortwave broadcast listener for any Hamlib radio
 =====================================================================
 
 INSTALL
@@ -9,6 +9,10 @@ INSTALL
 
   Windows SmartScreen may warn that the installer is unrecognized (it isn't
   code-signed): click "More info" > "Run anyway".
+
+HELP
+  Press F1 in SW Listener (or Help > SW Listener Help, or "SW Listener Help"
+  in the Start Menu) for a step-by-step guide with pictures.
 
 FIRST START
   File > Settings opens automatically.  Pick your radio from the list (search
